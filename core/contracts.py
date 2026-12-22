@@ -3,19 +3,19 @@ from typing import Any
 from nexus.core.buffer import QueueBuffer
 
 class DataProcessor(ABC):
-    registery: list[type["DataProcessor"]]
+    registery: list[type["DataProcessor"]] = []
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
-        if issubclass(cls, DataProcessor):
+        if getattr(cls, "__abstractmethods__", None):
             cls.registery.append(cls)
 
     def __init__(self) -> None:
-        self._storage: QueueBuffer[str]
+        self._storage: QueueBuffer[str] = QueueBuffer()
         self._rank: int = 0
 
-    def _enqueue(item: str) -> None:
-            pass
+    def _enqueue(self, item: str) -> None:
+        self._storage.push(item)
 
     def output(self) -> tuple[int, str]:
         if not self._storage:
@@ -26,7 +26,9 @@ class DataProcessor(ABC):
         return (index, value)
 
     def get_stats(self) -> tuple[int, int]:
-        pass
+        total_processors: int = self._rank + len(self._storage)
+        remaining: int = len(self._storage)
+        return (total_processors, remaining)
 
     @abstractmethod
     def validate(self, data: Any) -> bool:
@@ -35,6 +37,3 @@ class DataProcessor(ABC):
     @abstractmethod
     def ingest(self, data: Any) -> None:
         pass
-
-
-

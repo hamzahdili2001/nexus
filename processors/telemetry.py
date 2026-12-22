@@ -1,12 +1,43 @@
 from nexus.core.contracts import DataProcessor
+import math as m
+from typing import Any
+
 
 class CoordProcessor(DataProcessor):
 
-    def validate(self, data: tuple[int | float, int | float, int | float]) -> bool:
-        pass
+    def validate(self, data: Any) -> bool:
+        if not data:
+            return False
+        if isinstance(data, tuple):
+            if len(data) == 3:
+                for i in data:
+                    if not isinstance(i, (int, float)) or isinstance(i, bool):
+                        return False
+                return True
+            return False
+        if isinstance(data, list):
+            for i in data:
+                if  not isinstance(i, tuple):
+                    return False
+                if isinstance(i, tuple) and len(i) != 3:
+                    return False
+            return True
+        return False
 
-    def ingest(self, data: tuple[int | float, int | float, int | float]) -> None:
-        pass
+
+    def ingest(self, data: Any) -> None:
+        if not self.validate(data):
+            raise ValueError("invalid data type for (CoordProcessor)")
+
+        if isinstance(data, list):
+            for cord in data:
+                x, y, z = cord
+                d: float = m.sqrt((x**2) + (y**2) + (z**2))
+                self._enqueue(str(d))
+        else:
+            x, y, z = data
+            d: float = m.sqrt((x**2) + (y**2) + (z**2))
+            self._enqueue(str(d))
 
 
 class EventProcessor(DataProcessor):
