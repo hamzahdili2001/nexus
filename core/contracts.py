@@ -3,12 +3,12 @@ from typing import Any
 from nexus.core.buffer import QueueBuffer
 
 class DataProcessor(ABC):
-    registery: list[type["DataProcessor"]] = []
+    registry: list[type["DataProcessor"]] = []
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
-        if getattr(cls, "__abstractmethods__", None):
-            cls.registery.append(cls)
+        if not getattr(cls, "__abstractmethods__", None):
+            cls.registry.append(cls)
 
     def __init__(self) -> None:
         self._storage: QueueBuffer[str] = QueueBuffer()

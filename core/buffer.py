@@ -17,7 +17,7 @@ class QueueBuffer(Generic[T]):
 
     def peek(self) -> T:
         if not self._storage:
-            raise IndexError("not Value to peek [Buffer empty]")
+            raise IndexError("No Value to peek [Buffer empty]")
         return self._storage[0]
 
     def __len__(self) -> int:
