@@ -1,8 +1,11 @@
 from nexus.core.contracts import DataProcessor
+from typing import Any
 
 class NumericProcessor(DataProcessor):
 
-    def validate(self, data: int | float | list[int | float]) -> bool:
+    def validate(self, data: Any) -> bool:
+        if not data:
+            return False
         if isinstance(data, (int, float)) and not isinstance(data, bool):
             return True
         if isinstance(data, list):
@@ -24,7 +27,9 @@ class NumericProcessor(DataProcessor):
 
 class TextProcessor(DataProcessor):
 
-    def validate(self, data: str | list[str]) -> bool:
+    def validate(self, data: Any) -> bool:
+        if not data:
+            return False
         if isinstance(data, str):
             return True
         if isinstance(data, list):
@@ -46,13 +51,23 @@ class TextProcessor(DataProcessor):
 
 class LogProcessor(DataProcessor):
 
-    def validate(self, data: dict | list[dict]) -> bool:
+    def validate(self, data: Any) -> bool:
+        if not data:
+            return False
         if isinstance(data, dict):
+            for k, v in data.items():
+                if not isinstance(k, str) or not isinstance(v, str):
+                    return False
             return True
         if isinstance(data, list):
             for item in data:
                 if not isinstance(item, dict):
                     return False
+                else:
+                    for k, v in item.items():
+                        if not isinstance(k, str) or not isinstance(v, str):
+                            return False
+                    return True
             return True
         return False
 
@@ -61,6 +76,10 @@ class LogProcessor(DataProcessor):
             raise ValueError("invalid data type for a (LogProcessor)")
         if isinstance(data, list):
             for i in data:
-                self._enqueue(i)
+                for k, v in i.items():
+                    item: str = f"{k}: {v}"
+                    self._enqueue(item)
         else:
-            self._enqueue(data)
+            for k, v in data.items():
+                item: str = f"{k}: {v}"
+                self._enqueue(item)
