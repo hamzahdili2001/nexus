@@ -31,7 +31,7 @@ class QueueBuffer(Generic[T]):
 
     def peek(self) -> T:
         if not self._storage:
-            raise IndexError("not Value to peek [Buffer empty]")
+            raise IndexError("No Value to peek [Buffer empty]")
         return self._storage[0]
 
     def __len__(self) -> int:
@@ -115,12 +115,12 @@ from typing import Any
 from nexus.core.buffer import QueueBuffer
 
 class DataProcessor(ABC):
-    registery: list[type["DataProcessor"]] = []
+    registry: list[type["DataProcessor"]] = []
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
-        if getattr(cls, "__abstractmethods__", None):
-            cls.registery.append(cls)
+        if not getattr(cls, "__abstractmethods__", None):
+            cls.registry.append(cls)
 
     def __init__(self) -> None:
         self._storage: QueueBuffer[str] = QueueBuffer()
@@ -154,13 +154,16 @@ class DataProcessor(ABC):
 
 === processors/basic.py ===
 from nexus.core.contracts import DataProcessor
+from typing import Any
 
 class NumericProcessor(DataProcessor):
 
-    def validate(self, data: int | float | list[int | float]) -> bool:
+    def validate(self, data: Any) -> bool:
         if isinstance(data, (int, float)) and not isinstance(data, bool):
             return True
         if isinstance(data, list):
+            if not data:
+                return False
             for item in data:
                 if not isinstance(item, (int, float)) or isinstance(item, bool):
                     return False
@@ -179,7 +182,9 @@ class NumericProcessor(DataProcessor):
 
 class TextProcessor(DataProcessor):
 
-    def validate(self, data: str | list[str]) -> bool:
+    def validate(self, data: Any) -> bool:
+        if not data:
+            return False
         if isinstance(data, str):
             return True
         if isinstance(data, list):
@@ -201,13 +206,24 @@ class TextProcessor(DataProcessor):
 
 class LogProcessor(DataProcessor):
 
-    def validate(self, data: dict | list[dict]) -> bool:
+    def validate(self, data: Any) -> bool:
+        if not data:
+            return False
         if isinstance(data, dict):
+            for k, v in data.items():
+                if not isinstance(k, str) or not isinstance(v, str):
+                    return False
             return True
         if isinstance(data, list):
             for item in data:
+                if not item:
+                    return False
                 if not isinstance(item, dict):
                     return False
+                else:
+                    for k, v in item.items():
+                        if not isinstance(k, str) or not isinstance(v, str):
+                            return False
             return True
         return False
 
@@ -216,9 +232,13 @@ class LogProcessor(DataProcessor):
             raise ValueError("invalid data type for a (LogProcessor)")
         if isinstance(data, list):
             for i in data:
-                self._enqueue(i)
+                for k, v in i.items():
+                    item: str = f"{k}: {v}"
+                    self._enqueue(item)
         else:
-            self._enqueue(data)
+            for k, v in data.items():
+                item: str = f"{k}: {v}"
+                self._enqueue(item)
 
 === processors/telemetry.py ===
 from nexus.core.contracts import DataProcessor
@@ -242,8 +262,11 @@ class CoordProcessor(DataProcessor):
             for i in data:
                 if  not isinstance(i, tuple):
                     return False
-                if isinstance(i, tuple) and len(i) != 3:
+                if len(i) != 3:
                     return False
+                for cord in i:
+                    if not isinstance(cord, (int, float)) or isinstance(cord, bool):
+                        return False
             return True
         return False
 

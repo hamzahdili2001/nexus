@@ -19,12 +19,11 @@ class CoordProcessor(DataProcessor):
             for i in data:
                 if  not isinstance(i, tuple):
                     return False
-                else:
-                    for cord in i:
-                        if not isinstance(cord, (int, float)) or isinstance(cord, bool):
-                            return False
-                if isinstance(i, tuple) and len(i) != 3:
+                if len(i) != 3:
                     return False
+                for cord in i:
+                    if not isinstance(cord, (int, float)) or isinstance(cord, bool):
+                        return False
             return True
         return False
 

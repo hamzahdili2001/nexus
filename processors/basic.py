@@ -4,11 +4,11 @@ from typing import Any
 class NumericProcessor(DataProcessor):
 
     def validate(self, data: Any) -> bool:
-        if not data:
-            return False
         if isinstance(data, (int, float)) and not isinstance(data, bool):
             return True
         if isinstance(data, list):
+            if not data:
+                return False
             for item in data:
                 if not isinstance(item, (int, float)) or isinstance(item, bool):
                     return False
@@ -61,13 +61,14 @@ class LogProcessor(DataProcessor):
             return True
         if isinstance(data, list):
             for item in data:
+                if not item:
+                    return False
                 if not isinstance(item, dict):
                     return False
                 else:
                     for k, v in item.items():
                         if not isinstance(k, str) or not isinstance(v, str):
                             return False
-                    return True
             return True
         return False
 
